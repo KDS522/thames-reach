@@ -1,0 +1,32 @@
+name: Collect Thames observations and publish
+on:
+  schedule:
+    - cron: '17 11 * * *'
+    - cron: '17 17 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: thames-collection
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python collect.py
+      - run: |
+          git config user.name 'Thames data collector'
+          git config user.email 'actions@users.noreply.github.com'
+          git add data
+          git commit -m 'Archive Thames forecast and observations' || exit 0
+          git push
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - uses: actions/deploy-pages@v4
